@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<AiAgentScorerDefinition xmlns="http://soap.sforce.com/2006/04/metadata">
+    <dataType>Text</dataType>
+    <inputScope>Session</inputScope>
+    <scorerType>Predefined</scorerType>
+    <scorerVersion>
+        <agentAssociation>
+            <agentApiName>Lead_Insights_Agent</agentApiName>
+            <inputScope>Session</inputScope>
+            <isActive>true</isActive>
+            <samplingRate>1.0</samplingRate>
+        </agentAssociation>
+        <description>Labels the difficulty the user experienced filling in the lead filter form (leadName, minRevenue, status). Smooth indicates no friction, Minor_Friction indicates one correction or clarification needed, Major_Friction indicates repeated failures or confusion with filter inputs.</description>
+        <engine>
+            <engineRef>Friction_Eval_for_Lead_insight_Agent</engineRef>
+            <engineType>PromptTemplate</engineType>
+        </engine>
+        <label>Friction Eval for Lead Insight Agent Scorer</label>
+        <outputEnumValue>
+            <isFallback>false</isFallback>
+            <isSystemFallback>false</isSystemFallback>
+            <outcomeType>Pass</outcomeType>
+            <value>Smooth</value>
+        </outputEnumValue>
+        <outputEnumValue>
+            <isFallback>false</isFallback>
+            <isSystemFallback>false</isSystemFallback>
+            <outcomeType>NotApplicable</outcomeType>
+            <value>Minor_Friction</value>
+        </outputEnumValue>
+        <outputEnumValue>
+            <isFallback>true</isFallback>
+            <isSystemFallback>false</isSystemFallback>
+            <outcomeType>Fail</outcomeType>
+            <value>Major_Friction</value>
+        </outputEnumValue>
+        <status>Available</status>
+        <versionNumber>1</versionNumber>
+    </scorerVersion>
+    <semanticType>Dimension</semanticType>
+</AiAgentScorerDefinition>

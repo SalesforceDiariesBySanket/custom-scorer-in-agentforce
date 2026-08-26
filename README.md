@@ -1,39 +1,52 @@
 # Custom Scorer in Agentforce
 
-An interactive, single-file walkthrough of how **Agentforce session tracing** and **custom scorers** fit together in Data Cloud — thirteen objects, one real conversation, click-through detail on every table.
+A working Salesforce DX implementation of **custom scorers** for an Agentforce agent — the metadata, prompt-based judges, and Apex/Flow tooling needed to evaluate real agent sessions against business-specific criteria, end to end.
 
-**[→ Open the explorer](./session-trace-explorer.html)** (download/clone and open in a browser — no build step, no dependencies)
+Everything here deploys as one SFDX source tree (`force-app/`) onto an org that has the `Lead_Insights_Agent` agent (included) and Agentforce Testing enabled.
 
-## What this is
+## What's in it
 
-`session-trace-explorer.html` is a self-contained interactive doc built around a single real Agentforce session (a portfolio agent on embedded messaging, 4 turns, 21 reasoning steps, 3 scorer results). It exists to make one thing concrete: **trace data and scorer data are two separate layers that get written at different times, by different systems, and joined back together through foreign keys** — not something you can casually infer from the Testing Center UI alone.
+**The agent under test** — `Lead_Insights_Agent` (`aiAuthoringBundles/`): an Agentforce service agent that looks up a Lead by name/revenue/status and renders a rich summary card back into Enhanced Web Chat via a custom Lightning type, backed by an Apex action (`LeadSummaryAction`) and two LWCs (`leadFilterForm`, `leadSummaryCard`).
 
-It covers:
+**Three custom scorers** (`aiAgentScorerDefinitions/`) — each an `AiAgentScorerDefinition` bound to `Lead_Insights_Agent`, engine type `PromptTemplate`, scope `Session`:
 
-- **The thirteen DLM objects**, split into two layers:
-  - *Trace layer* (written by the runtime as the agent runs): `AiAgentSession`, `AiAgentSessionParticipant`, `AiAgentInteraction`, `AiAgentInteractionStep`, `AiAgentInteractionMessage`, `AiAgentMoment`, `AiAgentMomentInteraction`, `AiAgentAction`, `AiAgentTopic`
-  - *Scorer layer* (written later by evaluation): `AiAgentTagDefinition`, `AiAgentTagDefinitionAssociation`, `AiAgentTagAssociation`, `AiAgentTag`
-- **One real session, end to end** — the conversation, the per-turn step skeleton (state update → guardrail classifier → `agent_router` → topic LLM step → adherence/groundedness checks), and the single turn where an action actually fired.
-- **Why a "moment" sits sideways** — it's an intent spanning turns through a junction table, not a level you can reach by walking down from the session.
-- **How a score points back to a session** — three scorers wrote three `AiAgentTagAssociation` rows against the same session, and the *populated foreign key* (`SessionId` vs. `MomentId`) is what tells you the scorer's actual scope, not its config.
-- **Query recipes** — ready-to-run `POST /services/data/v67.0/ssot/query-sql` SQL for reading the conversation, walking the reasoning steps, resolving which agent owns a session, and joining every score back to its scorer definition.
+| Scorer | Output | What it judges |
+|---|---|---|
+| `Field_Completeness` | Number 0–10 (pass ≥ 7) | How completely the returned lead summary card was populated |
+| `Friction_Eval_Lead_Insight_Agent` | `Smooth` / `Minor_Friction` / `Major_Friction` | How much difficulty the user had filling in the lead filter form |
+| `Lead_Insight_Multi_Dimensions_Eval` | Structured text | Filter usability, result relevance, hallucination risk, and out-of-scope signal, in one pass |
 
-## Background: custom scorers and scorer actions
+**Their judges** (`genAiPromptTemplates/`) — one `GenAiPromptTemplate` per scorer (type `agentforce_session_tracing__scorerMeasurement`), each taking the full session trace as input (`agentforce_session_tracing__stdmDetailViewType`) and returning a rubric-scored verdict. These are the `engineRef` each scorer definition points at.
 
-This explorer is a companion to two concepts from the Agentforce Testing API:
+**Retroactive scoring** (`classes/AgentScorerRunner.cls`, `flows/Run_Agent_Scorers.flow-meta.xml`) — a scorer only evaluates traffic that arrives *after* it goes active, so sessions that ran earlier never get scored on their own. `AgentScorerRunner` wraps the standard `triggerAgentBulkScoring` invocable action to close that gap: it validates input (same-agent scorers, ≤10 scorers, ≤500 IDs, 1–180 day lookback), chunks large ID lists, and exposes Apex, Queueable (async), and `@InvocableMethod` (Flow) entry points. `Run_Agent_Scorers` is the autolaunched Flow wrapper — call it with session IDs and it defaults to running all three scorers above if none are specified. `AgentScorerRunnerTest` covers the validation/chunking logic against a stub executor.
 
-- **[Custom Scorers](https://developer.salesforce.com/docs/ai/agentforce/guide/testing-api-custom-scorers.html)** — an `AiAgentScorerDefinition` metadata component that evaluates agent behavior against business-specific criteria and produces a pass/fail/not-applicable outcome. Scorers are LLM-driven (engine type `PromptTemplate`, referencing a prompt template by API name — not Apex), scoped to evaluate a `Session`, `Interaction`, or `Moment`, and deployed via Salesforce CLI with a `package.xml` manifest.
-- **[Scorer Actions](https://developer.salesforce.com/docs/ai/agentforce/guide/testing-api-scorer-actions.html)** — the invocable operations that actually run scorers against agent traffic: `triggerAgentBulkScoring` (asynchronously scores up to 500 sessions/intents across up to 10 scorers, available via REST, Flow, and Apex) and `ingestManualAgentScores` (records human-reviewer scores for `Manual` engine-type scorers, REST only). A scorer must have an `AiAgentScorerDefinition` with status `Available` and an active agent association before either action can run it.
+## Background: the two platform pieces this implements
 
-Every `AiAgentTagAssociation` row you see in the explorer is the output of exactly this pipeline: a defined scorer, invoked by a scorer action, writing its verdict back onto a trace row.
+- **[Custom Scorers](https://developer.salesforce.com/docs/ai/agentforce/guide/testing-api-custom-scorers.html)** — the `AiAgentScorerDefinition` metadata type: LLM-driven evaluation (engine type `PromptTemplate`, referencing a prompt template by API name), scoped to `Session`, `Interaction`, or `Moment`, producing an output value that maps to a pass/fail/not-applicable outcome via configurable rules. The three definitions under `aiAgentScorerDefinitions/` in this repo are a direct, deployable example.
+- **[Scorer Actions](https://developer.salesforce.com/docs/ai/agentforce/guide/testing-api-scorer-actions.html)** — the invocable operations that run scorers: `triggerAgentBulkScoring` (async, up to 500 sessions/intents × 10 scorers, via REST/Flow/Apex) and `ingestManualAgentScores` (human-reviewer scores, REST only, for `Manual` engine-type scorers). `AgentScorerRunner.cls` is a hardened Apex wrapper around the first one.
 
-## How to view it
+## Deploy
 
-There's no build step — it's one HTML file with inline CSS/JS and Google Fonts as the only external reference.
+```bash
+sf org login web -a myOrg
+sf project deploy start -o myOrg
+```
 
-- **Locally:** clone the repo and open `session-trace-explorer.html` in any browser.
-- **Hosted:** enable GitHub Pages on this repo (Settings → Pages → Deploy from branch `main` / root) and it'll serve directly at `https://salesforcediariesbysanket.github.io/custom-scorer-in-agentforce/session-trace-explorer.html`.
+Requirements on the target org: Agentforce + Testing Center enabled, and Data Cloud session tracing turned on for `Lead_Insights_Agent` (scores land in `ssot__AiAgentTagAssociation__dlm`). Prompt templates deploy as `Published`; scorer definitions deploy `Available` and already agent-associated, so once deployed they start scoring new sessions immediately.
 
-## Source
+## Run the tests
 
-Built from a real Agentforce session (`Personal_Portfolio_Agent`, embedded messaging channel) queried directly out of Data Cloud via `ssot__query-sql`. Session and identifiers in the explorer are from that one trace, used purely to illustrate the data model.
+```bash
+sf apex run test --class-names AgentScorerRunnerTest -o myOrg -r human
+```
+
+## Run retroactive scoring
+
+Once deployed, backfill scores for sessions that ran before the scorers existed by invoking the Flow (`Run Agent Scorers`) or calling Apex directly:
+
+```apex
+AgentScorerRunner.runForSessions(
+    new List<String>{ '01a02c2e-fa27-75b3-8f59-616c97d510a1' },
+    new List<String>{ 'Field_Completeness', 'Friction_Eval_Lead_Insight_Agent', 'Lead_Insight_Multi_Dimensions_Eval' }
+);
+```

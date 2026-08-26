@@ -1,0 +1,33 @@
+.filter-form {
+    border: 1px solid #d8dde6;
+    border-radius: 12px;
+    padding: 16px;
+    background: #f5f9ff;
+    max-width: 420px;
+}
+
+.filter-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.filter-icon {
+    --sds-c-icon-color-foreground-default: #1b96ff;
+}
+
+.filter-title {
+    font-size: 14px;
+    font-weight: 700;
+    color: #16325c;
+}
+
+.filter-field {
+    margin-bottom: 12px;
+    display: block;
+}
+
+.filter-field:last-child {
+    margin-bottom: 0;
+}

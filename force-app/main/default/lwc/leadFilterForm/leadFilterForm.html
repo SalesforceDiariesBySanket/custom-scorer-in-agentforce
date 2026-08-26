@@ -1,0 +1,41 @@
+<template>
+    <div class="filter-form">
+        <div class="filter-head">
+            <lightning-icon icon-name="utility:filterList" size="x-small" class="filter-icon"></lightning-icon>
+            <span class="filter-title">Refine Lead Search</span>
+        </div>
+
+        <lightning-input
+            name="leadName"
+            label="Lead Name"
+            value={leadName}
+            disabled={readOnly}
+            onchange={handleChange}
+            class="filter-field">
+        </lightning-input>
+
+        <lightning-combobox
+            name="status"
+            label="Lead Status"
+            value={status}
+            options={statusOptions}
+            disabled={readOnly}
+            onchange={handleChange}
+            class="filter-field">
+        </lightning-combobox>
+
+        <lightning-input
+            type="number"
+            name="minRevenue"
+            label="Minimum Annual Revenue (USD)"
+            value={minRevenue}
+            placeholder="e.g. 1000000"
+            formatter="currency"
+            step="100000"
+            min="0"
+            disabled={readOnly}
+            onchange={handleChange}
+            class="filter-field">
+        </lightning-input>
+    </div>
+</template>

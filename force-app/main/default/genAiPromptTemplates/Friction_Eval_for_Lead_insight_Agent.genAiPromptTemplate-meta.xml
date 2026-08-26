@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<GenAiPromptTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <activeVersionIdentifier>ah0bX9MQtecmOMl42A7MxNfVslN8NHJFDYsNJWy9eXc=_1</activeVersionIdentifier>
+    <developerName>Friction_Eval_for_Lead_insight_Agent</developerName>
+    <masterLabel>Friction Eval for Lead insight Agent</masterLabel>
+    <overridable>false</overridable>
+    <templateVersions>
+        <content>You are evaluating an AI agent&apos;s conversations.
+Your task is to read a conversation transcript between the Lead Insights Agent and a sales representative, and identify which of the following filter friction labels applies: {!$Input:AllowedLabels}
+
+Provide a clear explanation for your choice.
+
+Allowed Labels: {!$Input:AllowedLabels} {!$Input:FallbackLabel}
+
+Labeling Instructions:
+The Lead Insights Agent uses a structured filter form with three fields: lead name, minimum annual revenue, and lead status.
+Evaluate how much difficulty or confusion the user experienced while filling in those filter inputs.
+Apply exactly one label. If no label clearly fits, use
+
+- Apply Smooth if the user provided all required filter values in one attempt without confusion, repetition, or correction. The agent accepted the inputs and proceeded directly to retrieve the lead.
+- Apply Minor_Friction if the user needed one correction, asked a clarifying question about a filter field, or rephrased one input value before the agent could proceed. The session still completed.
+- Apply Major_Friction if the user struggled significantly — multiple failed attempts to fill a field, expressed confusion about what the filter expects, provided values the agent could not parse, or gave up on filling the form entirely.
+
+Return a single JSON object with the following structure:
+{&quot;label&quot;: &quot;&lt;chosen label&gt;&quot;, &quot;explanation&quot;: &quot;&lt;one sentence reason&gt;&quot;}
+Do not include markdown formatting, code fences, comments or text beyond the JSON object.
+
+Conversation Transcript:
+{!$SalesforceDataAction:getSession.chatTranscript} 
+     
+</content>
+        <inputs>
+            <apiName>Session</apiName>
+            <definition>lightningtype://propertyType/agentforce_session_tracing__stdmDetailViewType</definition>
+            <referenceName>Input:Session</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>AllowedLabels</apiName>
+            <definition>primitive://String</definition>
+            <referenceName>Input:AllowedLabels</referenceName>
+            <required>true</required>
+        </inputs>
+        <inputs>
+            <apiName>FallbackLabel</apiName>
+            <definition>primitive://String</definition>
+            <referenceName>Input:FallbackLabel</referenceName>
+            <required>true</required>
+        </inputs>
+        <isCitationEnabled>false</isCitationEnabled>
+        <primaryModel>sfdc_ai__DefaultGPT5Mini</primaryModel>
+        <status>Published</status>
+        <templateDataProviders>
+            <definition>invocable://getSession</definition>
+            <description>Use this action only in Scorer templates. The action returns the conversation and the list of topics from a session. Input must be in the correct format (STDM JSON schema), or the action will fail.</description>
+            <label>Get Session</label>
+            <parameters>
+                <definition>primitive://String</definition>
+                <isRequired>true</isRequired>
+                <parameterName>sessionDataView</parameterName>
+                <valueExpression>{!$Input:Session}</valueExpression>
+            </parameters>
+            <referenceName>SalesforceDataAction:getSession</referenceName>
+        </templateDataProviders>
+        <versionIdentifier>ah0bX9MQtecmOMl42A7MxNfVslN8NHJFDYsNJWy9eXc=_1</versionIdentifier>
+    </templateVersions>
+    <type>agentforce_session_tracing__scorerMultilabel</type>
+    <visibility>Global</visibility>
+</GenAiPromptTemplate>

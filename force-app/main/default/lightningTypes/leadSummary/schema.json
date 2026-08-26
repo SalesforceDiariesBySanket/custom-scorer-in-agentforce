@@ -1,0 +1,5 @@
+{
+  "description" : "A rich summary card for a Salesforce lead, rendered in the Agentforce Service agent (Enhanced Web Chat).",
+  "lightning:type" : "@apexClassType/c__LeadSummary",
+  "title" : "Lead Summary"
+}

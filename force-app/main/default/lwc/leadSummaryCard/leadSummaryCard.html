@@ -1,0 +1,71 @@
+<template>
+    <template lwc:if={hasLead}>
+        <article class="lead-card">
+            <header class="lead-header">
+                <div class="lead-avatar">
+                    <lightning-icon icon-name="standard:lead" size="small" variant="inverse"></lightning-icon>
+                </div>
+                <div class="lead-heading">
+                    <h2 class="lead-name">{leadName}</h2>
+                    <p class="lead-sub">{title} &middot; {company}</p>
+                </div>
+                <template lwc:if={hasRating}>
+                    <span class={ratingClass}>{rating}</span>
+                </template>
+            </header>
+
+            <div class="lead-status-row">
+                <div class="lead-status-item">
+                    <span class="lead-status-label">Status</span>
+                    <span class="lead-status-value">{status}</span>
+                </div>
+                <span class={convertedClass}>{convertedLabel}</span>
+            </div>
+
+            <div class="lead-grid">
+                <div class="lead-field">
+                    <lightning-icon icon-name="utility:email" size="xx-small" class="lead-fi"></lightning-icon>
+                    <div>
+                        <span class="lead-flabel">Email</span>
+                        <span class="lead-fvalue">{email}</span>
+                    </div>
+                </div>
+                <div class="lead-field">
+                    <lightning-icon icon-name="utility:call" size="xx-small" class="lead-fi"></lightning-icon>
+                    <div>
+                        <span class="lead-flabel">Phone</span>
+                        <span class="lead-fvalue">{phone}</span>
+                    </div>
+                </div>
+                <div class="lead-field">
+                    <lightning-icon icon-name="utility:lead" size="xx-small" class="lead-fi"></lightning-icon>
+                    <div>
+                        <span class="lead-flabel">Lead Source</span>
+                        <span class="lead-fvalue">{leadSource}</span>
+                    </div>
+                </div>
+                <div class="lead-field">
+                    <lightning-icon icon-name="utility:company" size="xx-small" class="lead-fi"></lightning-icon>
+                    <div>
+                        <span class="lead-flabel">Industry</span>
+                        <span class="lead-fvalue">{industry}</span>
+                    </div>
+                </div>
+                <div class="lead-field lead-field-wide">
+                    <lightning-icon icon-name="utility:moneybag" size="xx-small" class="lead-fi"></lightning-icon>
+                    <div>
+                        <span class="lead-flabel">Annual Revenue</span>
+                        <span class="lead-fvalue lead-revenue">{formattedRevenue}</span>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </template>
+
+    <template lwc:else>
+        <div class="lead-empty">
+            <lightning-icon icon-name="utility:search" size="small"></lightning-icon>
+            <span>No matching lead found.</span>
+        </div>
+    </template>
+</template>

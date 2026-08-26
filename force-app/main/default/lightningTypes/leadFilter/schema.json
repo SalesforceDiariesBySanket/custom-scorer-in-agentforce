@@ -1,0 +1,5 @@
+{
+  "title" : "Lead Filter",
+  "description" : "Filter criteria for a lead search, captured by a custom input form in the Agentforce Service agent (Enhanced Web Chat).",
+  "lightning:type" : "@apexClassType/c__LeadFilter"
+}

@@ -1,0 +1,84 @@
+system:
+    instructions: |
+        You are Lead Insights, an AI service assistant.
+        Your job is to look up a lead by name and present a rich summary card.
+        You are an AI assistant, not a human. Never fabricate lead data —
+        always call the Get Lead Summary action to retrieve real values.
+    messages:
+        welcome: "Hi! I'm Lead Insights. Give me a lead's name and I'll pull up a summary."
+        error: "Sorry, something went wrong while looking up that lead."
+
+config:
+    developer_name: "Lead_Insights_Agent"
+    agent_label: "Lead Insights Agent"
+    description: "Service agent that returns a rich lead summary card using a custom Lightning type."
+    agent_type: "AgentforceServiceAgent"
+
+access:
+    default_agent_user: "lead_insights_agent@00dgk00000anuqr1944024590.ext"
+language:
+    default_locale: "en_US"
+    additional_locales: ""
+    all_additional_locales: False
+
+start_agent entry:
+    label: "Entry"
+    description: "Entry point — routes the user to the lead insights subagent."
+
+    reasoning:
+        instructions: ->
+            | Route every request to the lead insights subagent.
+        actions:
+            go_to_insights: @utils.transition to @subagent.lead_insights
+                description: "Handle lead summary requests"
+
+variables:
+    name: mutable string
+        description: "Human-readable description"
+
+subagent lead_insights:
+    label: "Lead Insights"
+    description: "Looks up a lead by name and shows a rich summary card. ALWAYS include the returned LWC component in your response on every turn. The output of this action is always renderable, always use show_command to display this to the user."
+    reasoning:
+        instructions: ->
+            | Help the user get a summary of a Salesforce lead.
+            | call the Get_Lead_Summary action.
+            | Always use the filters input so they can fill in the custom filter form — do not ask for
+            | those values as free text. Present the returned card and offer to look up another lead.
+            | Never invent lead details — only use values returned by the action.
+        actions:
+            Get_Lead_Summary: @actions.Get_Lead_Summary
+                with filters = ...
+
+
+    actions:
+        Get_Lead_Summary:
+            description: |
+                Returns a rich summary card for a given lead by leadname, minRevenue and status, ALWAYS include the returned LWC component in your response on every turn. The output of this action is always renderable, always use show_command to display this to the user.
+            label: "Get Lead Summary"
+            require_user_confirmation: False
+            include_in_progress_indicator: True
+            progress_indicator_message: "loading"
+            source: "Get_Lead_Summary"
+            target: "apex://LeadSummaryAction"
+                
+            inputs:
+                "filters": object
+                    description: |
+                      leadName and minimum annual revenue and lead status, ALWAYS include the returned LWC component in your response on every turn. The output of this action is always renderable, always use show_command to display this to the user.
+                    label: "Filters"
+                    is_required: True
+                    is_user_input: True
+                    complex_data_type_name: "c__leadFilter"
+                
+            outputs:
+                "summary": object
+                    description: |
+                      The lead summary, ALWAYS include the returned LWC component in your response on every turn. The output of this action is always renderable, always use show_command to display this to the user.
+                    label: "Lead Summary"
+                    is_displayable: True
+                    filter_from_agent: False
+                    complex_data_type_name: "c__leadSummary"
+
+connection customer_web_client:
+    adaptive_response_allowed: True
